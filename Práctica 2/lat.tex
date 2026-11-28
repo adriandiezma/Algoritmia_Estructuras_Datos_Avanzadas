@@ -1,0 +1,36 @@
+\section*{IV. Cuestiones generales}
+
+\subsection*{IV.A Comparativa y reflexión sobre los algoritmos estudiados}
+
+A continuación, se responden las cuestiones generales planteadas comparando los tres algoritmos codiciosos y el paradigma de programación dinámica 114]:
+
+\begin{enumerate}
+    
+    \item \textbf{¿Qué rasgos permiten afirmar que los tres algoritmos estudiados son codiciosos?} \\
+    Los tres algoritmos construyen la solución paso a paso, tomando en cada iteración la decisión que parece óptima en ese momento exacto (óptimo local) basándose en una regla heurística clara: elegir la moneda de mayor valor que quepa la actividad que termine antes o la tarea que aporte mayor beneficio Además, una vez que toman una decisión (seleccionar o descartar un elemento), no vuelven atrás ni reconsideran combinaciones alternativas (carecen de \textit{backtracking})91, 96].
+    
+    \item \textbf{¿En qué problemas se garantiza una solución óptima?} \\
+    Se garantiza una solución globalmente óptima en el problema de la \textbf{Selección de actividades} (justificado matemáticamente por el argumento de intercambio, ya que elegir la que termina antes siempre maximiza el espacio libre y en la \textbf{Planificación de tareas con fechas límite} (dado que todas las tareas ocupan un intervalo unitario y se da prioridad estricta a las de mayor beneficio.
+    
+    \item \textbf{¿En qué problema puede obtenerse una solución subóptima?} \\
+    En el problema del \textbf{Cambio de monedas}105]. Si el sistema monetario utilizado no es canónico (por ejemplo, el sistema $[4, 3, 1]$ del enunciado, el algoritmo codicioso puede encontrar un cambio exacto pero devolviendo un número mayor de monedas de las estrictamente necesarias. Por ejemplo, para devolver $6$, la estrategia codiciosa escoge primero el $4$, dejando un resto de $2$ que cubre con dos monedas de $1$ (total: 3 monedas), mientras que la solución óptima es usar dos monedas de $3$
+    
+    \item \textbf{¿Por qué no basta con que una decisión parezca localmente óptima?} \\
+    Porque una decisión localmente óptima (miope) no evalúa las consecuencias a largo plazo. Tomar el mayor beneficio o la opción más grande de forma inmediata puede forzarnos a un conjunto de decisiones muy pobres en los pasos posteriores105]. En el caso de las monedas, coger la denominación más grande bloquea el acceso a utilizar combinaciones de monedas medianas que en su conjunto serían más eficientes
+    
+    \item \textbf{¿Qué diferencias hay entre los tres algoritmos en complejidad temporal y espacial?} \\
+    Las complejidades varían según la operación algorítmica que domina en cada problema 114]:
+    \begin{itemize}
+        \item \textbf{Cambio de monedas codicioso:} Tiempo $\mathcal{O}(m \log m + k)$, dominado por la ordenación de las $m$ denominaciones y la emisión de las $k$ monedas devueltas. Espacio $\mathcal{O}(k)$ necesario para almacenar la lista resultante.
+        \item \textbf{Selección de actividades:} Tiempo $\mathcal{O}(n \log n)$, dominado por la ordenación inicial de los $n$ intervalos temporales. Espacio $\mathcal{O}(n)$ en el peor de los casos para almacenar la lista de tuplas seleccionadas.
+        \item \textbf{Planificación de tareas:} Tiempo $\mathcal{O}(n \log n + nD)$, debido a la ordenación de $n$ tareas y a la búsqueda del slot libre recorriendo las $D$ posiciones del plazo máximo. Espacio $\mathcal{O}(n + D)$ para guardar la salida.
+    \end{itemize}
+    
+    \item \textbf{¿Qué ventajas y limitaciones presenta el paradigma codicioso frente a la programación dinámica?}
+    \begin{itemize}
+        \item \textbf{Ventajas del paradigma codicioso:} Suelen ser algoritmos extremadamente rápidos (generalmente acotados a $\mathcal{O}(n \log n)$), consumen muy poca memoria al no necesitar matrices para guardar estados, y su implementación es muy directa 106].
+        \item \textbf{Limitaciones del paradigma codicioso:} No siempre garantizan la solución óptima global. Requieren una demostración formal de optimalidad para cada caso de uso.
+        \item \textbf{Frente a la Programación Dinámica (DP):} La DP asegura siempre encontrar el óptimo global porque prueba implícitamente todas las combinaciones mediante el guardado de subproblemas superpuestos105]. Su gran desventaja, sin embargo, es su elevado coste de memoria para las matrices de estados y un tiempo de ejecución que puede llegar a ser pseudo-polinomial (ej. $\mathcal{O}(A \cdot m)$ en el cambio de monedas óptimo), volviéndola ineficiente frente a un codicioso para instancias de datos enormes 106].
+    \end{itemize}
+    
+\end{enumerate}
