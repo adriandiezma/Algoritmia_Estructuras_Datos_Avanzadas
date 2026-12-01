@@ -78,7 +78,47 @@ def needleman_wunsch_backtracking(matrix: list[list[int]], seq1: str, seq2: str,
     :param gap: Penalización por hueco.
     :return: Tupla con (aligned_seq1, aligned_seq2, total_score).
     """
-    pass
+    if matrix is not list:
+        return []
+
+    col = len(seq1)
+    row = len(seq2)
+
+    tuple = ()
+    str1 = ""
+    str2 = ""
+
+    while(col != 0 and row != 0):
+        # Caso diagonal
+        if seq1[col - 1] == seq2[col - 1]:
+            obj = matrix[row - 1][col - 1] + match
+            # Reconstrucción según diagonal MATCH
+            if obj == matrix[row][col]:
+                str1 = seq1[col - 1] + str1
+                str2 = seq1[col - 1] + str2
+                row = row - 1
+                col = col - 1
+        else:
+            obj = matrix[row - 1][col - 1] + mismatch
+            # Reconstrucción según diagonal MISMATCH
+            if obj == matrix[row][col]:
+                str1 = "-" + str1
+                str2 = "-" + str2
+                row = row - 1
+                col = col - 1
+
+        # Caso arriba
+        obj = matrix[row - 1][col] + gap
+        if obj == matrix[row][col]:
+            str2 = "-" + str2
+            row = row - 1
+
+        # Caso izquierda
+        obj = matrix[row][col - 1] + gap
+        if obj == matrix[row][col]:
+            str1 = "-" + str1
+            col = col - 1
+    
 
 # I.B Alineamiento Local: Smith-Waterman
 
