@@ -78,47 +78,52 @@ def needleman_wunsch_backtracking(matrix: list[list[int]], seq1: str, seq2: str,
     :param gap: Penalización por hueco.
     :return: Tupla con (aligned_seq1, aligned_seq2, total_score).
     """
-    if matrix is not list:
-        return []
-
     col = len(seq1)
     row = len(seq2)
 
-    tuple = ()
     str1 = ""
     str2 = ""
+    total_score = matrix[row][col]
 
-    while(col != 0 and row != 0):
-        # Caso diagonal
-        if seq1[col - 1] == seq2[col - 1]:
-            obj = matrix[row - 1][col - 1] + match
-            # Reconstrucción según diagonal MATCH
-            if obj == matrix[row][col]:
-                str1 = seq1[col - 1] + str1
-                str2 = seq1[col - 1] + str2
-                row = row - 1
-                col = col - 1
+    while col > 0 and row > 0:
+        obj = matrix[row - 1][col - 1]
+        if seq1[col - 1] == seq2[row - 1]:
+            diag_score = obj + match
         else:
-            obj = matrix[row - 1][col - 1] + mismatch
-            # Reconstrucción según diagonal MISMATCH
-            if obj == matrix[row][col]:
-                str1 = "-" + str1
-                str2 = "-" + str2
-                row = row - 1
-                col = col - 1
+            diag_score = obj + mismatch
 
-        # Caso arriba
-        obj = matrix[row - 1][col] + gap
-        if obj == matrix[row][col]:
-            str2 = "-" + str2
+        # Prioridad 1: Diagonal (match o mismatch)
+        if diag_score == matrix[row][col]:
+            str1 = seq1[col - 1] + str1
+            str2 = seq2[row - 1] + str2
+            row = row - 1
+            col = col - 1
+
+        # Prioridad 2: Arriba (consume letra de seq2, hueco en seq1)
+        elif matrix[row - 1][col] + gap == matrix[row][col]:
+            str1 = "-" + str1
+            str2 = seq2[row - 1] + str2
             row = row - 1
 
-        # Caso izquierda
-        obj = matrix[row][col - 1] + gap
-        if obj == matrix[row][col]:
-            str1 = "-" + str1
+        # Prioridad 3: Izquierda (consume letra de seq1, hueco en seq2)
+        elif matrix[row][col - 1] + gap == matrix[row][col]:
+            str1 = seq1[col - 1] + str1
+            str2 = "-" + str2
             col = col - 1
-    
+
+    # Si llegamos a la columna 0 pero quedan filas, subimos hasta (0, 0)
+    while row > 0:
+        str1 = "-" + str1
+        str2 = seq2[row - 1] + str2
+        row = row - 1
+
+    # Si llegamos a la fila 0 pero quedan columnas, vamos a la izquierda hasta (0, 0)
+    while col > 0:
+        str1 = seq1[col - 1] + str1
+        str2 = "-" + str2
+        col = col - 1
+
+    return (str1, str2, total_score)    
 
 # I.B Alineamiento Local: Smith-Waterman
 
