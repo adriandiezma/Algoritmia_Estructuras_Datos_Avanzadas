@@ -12,10 +12,10 @@ import random
 
 def needleman_wunsch_matrix(seq1: str, seq2: str, match: int = 2, mismatch: int = -1, gap: int = -1) -> list[list[int]]:
     """
-    Construye y devuelve la matriz completa de programación dinámica para el 
+    Construye y devuelve la matriz completa de programación dinámica para el
     alineamiento global de dos secuencias mediante el algoritmo Needleman-Wunsch.
 
-    La matriz resultante tiene dimensiones (len(seq2) + 1) x (len(seq1) + 1), 
+    La matriz resultante tiene dimensiones (len(seq2) + 1) x (len(seq1) + 1),
     donde seq1 se desarrolla a lo largo de las columnas y seq2 a lo largo de las filas.
 
     :param seq1: Primera secuencia a alinear (desarrollada en columnas).
@@ -63,11 +63,11 @@ def needleman_wunsch_matrix(seq1: str, seq2: str, match: int = 2, mismatch: int 
 
 def needleman_wunsch_backtracking(matrix: list[list[int]], seq1: str, seq2: str, match: int = 2, mismatch: int = -1, gap: int = -1) -> tuple[str, str, int]:
     """
-    Reconstruye las secuencias alineadas globalmente y calcula el score total a partir 
+    Reconstruye las secuencias alineadas globalmente y calcula el score total a partir
     de la matriz de programación dinámica de Needleman-Wunsch mediante backtracking.
 
-    El backtracking comienza en la esquina inferior derecha (len(seq2), len(seq1)) y 
-    recorre la matriz hasta la esquina superior izquierda (0, 0). 
+    El backtracking comienza en la esquina inferior derecha (len(seq2), len(seq1)) y
+    recorre la matriz hasta la esquina superior izquierda (0, 0).
     En la estructura de la matriz, seq1 se desarrolla en columnas y seq2 en filas.
 
     :param matrix: Matriz de programación dinámica previamente calculada.
@@ -123,18 +123,18 @@ def needleman_wunsch_backtracking(matrix: list[list[int]], seq1: str, seq2: str,
         str2 = "-" + str2
         col = col - 1
 
-    return (str1, str2, total_score)    
+    return (str1, str2, total_score)
 
 # I.B Alineamiento Local: Smith-Waterman
 
 def smith_waterman_matrix(seq1: str, seq2: str, match: int = 2, mismatch: int = -1, gap: int = -1) -> list[list[int]]:
     """
-    Construye y devuelve la matriz de programación dinámica para el alineamiento 
+    Construye y devuelve la matriz de programación dinámica para el alineamiento
     local de dos secuencias mediante el algoritmo Smith-Waterman.
 
-    Aplica inicialización a ceros en los bordes (primera fila y primera columna) 
-    y truncamiento a cero en cada celda para evitar valores negativos. 
-    La matriz tiene dimensiones (len(seq2) + 1) x (len(seq1) + 1), donde seq1 se 
+    Aplica inicialización a ceros en los bordes (primera fila y primera columna)
+    y truncamiento a cero en cada celda para evitar valores negativos.
+    La matriz tiene dimensiones (len(seq2) + 1) x (len(seq1) + 1), donde seq1 se
     desarrolla a lo largo de las columnas y seq2 a lo largo de las filas.
 
     :param seq1: Primera secuencia a alinear (desarrollada en columnas).
@@ -144,15 +144,46 @@ def smith_waterman_matrix(seq1: str, seq2: str, match: int = 2, mismatch: int = 
     :param gap: Penalización por hueco.
     :return: Matriz de programación dinámica local (lista de listas de enteros).
     """
-    pass
+    # Inicialización: bordes a 0 (ya lo están al crear la matriz con ceros)
+    rows = len(seq2) + 1
+    cols = len(seq1) + 1
+
+    matrix = [[0] * cols for _ in range(rows)]
+
+    # Rellenar la matriz, igual que en Needleman-Wunsch pero truncando a 0
+    for row in range(1, rows):
+        for col in range(1, cols):
+            # Caso 1: Diagonal
+            if seq1[col - 1] == seq2[row - 1]:
+                max_val = matrix[row - 1][col - 1] + match
+            else:
+                max_val = matrix[row - 1][col - 1] + mismatch
+
+            # Caso 2: Arriba
+            aux = matrix[row - 1][col] + gap
+            if max_val < aux:
+                max_val = aux
+
+            # Caso 3: Izquierda
+            aux = matrix[row][col - 1] + gap
+            if max_val < aux:
+                max_val = aux
+
+            # Caso 4: Truncamiento a cero (no se permiten valores negativos)
+            if max_val < 0:
+                max_val = 0
+
+            matrix[row][col] = max_val
+
+    return matrix
 
 def smith_waterman_backtracking(matrix: list[list[int]], seq1: str, seq2: str, match: int = 2, mismatch: int = -1, gap: int = -1) -> tuple[str, str, int]:
     """
-    Reconstruye el alineamiento local óptimo y su puntuación a partir de la matriz 
+    Reconstruye el alineamiento local óptimo y su puntuación a partir de la matriz
     de Smith-Waterman mediante backtracking.
 
-    Localiza el valor máximo global en la matriz y realiza el backtracking hasta 
-    alcanzar una celda con valor 0. En la matriz, seq1 se desarrolla en columnas 
+    Localiza el valor máximo global en la matriz y realiza el backtracking hasta
+    alcanzar una celda con valor 0. En la matriz, seq1 se desarrolla en columnas
     y seq2 en filas.
 
     :param matrix: Matriz de programación dinámica local previamente calculada.
@@ -163,8 +194,55 @@ def smith_waterman_backtracking(matrix: list[list[int]], seq1: str, seq2: str, m
     :param gap: Penalización por hueco.
     :return: Tupla con (sub_seq1, sub_seq2, max_score).
     """
-    pass
+    rows = len(matrix)
+    cols = len(matrix[0])
 
+    # Localizar el primer máximo absoluto recorriendo la matriz por filas
+    # (de arriba a abajo, de izquierda a derecha), igual que se construyó
+    max_row = 0
+    max_col = 0
+    max_score = matrix[0][0]
+    for row in range(rows):
+        for col in range(cols):
+            if matrix[row][col] > max_score:
+                max_score = matrix[row][col]
+                max_row = row
+                max_col = col
+
+    row = max_row
+    col = max_col
+
+    str1 = ""
+    str2 = ""
+
+    # Backtracking: se detiene al llegar a una celda con valor 0 (o al borde)
+    while row > 0 and col > 0 and matrix[row][col] != 0:
+        obj = matrix[row - 1][col - 1]
+        if seq1[col - 1] == seq2[row - 1]:
+            diag_score = obj + match
+        else:
+            diag_score = obj + mismatch
+
+        # Prioridad 1: Diagonal (match o mismatch)
+        if diag_score == matrix[row][col]:
+            str1 = seq1[col - 1] + str1
+            str2 = seq2[row - 1] + str2
+            row = row - 1
+            col = col - 1
+
+        # Prioridad 2: Arriba (consume letra de seq2, hueco en seq1)
+        elif matrix[row - 1][col] + gap == matrix[row][col]:
+            str1 = "-" + str1
+            str2 = seq2[row - 1] + str2
+            row = row - 1
+
+        # Prioridad 3: Izquierda (consume letra de seq1, hueco en seq2)
+        elif matrix[row][col - 1] + gap == matrix[row][col]:
+            str1 = seq1[col - 1] + str1
+            str2 = "-" + str2
+            col = col - 1
+
+    return (str1, str2, max_score)
 
 # =============================================================================
 # II. Optimización de Rutas en una Cuadrícula
@@ -174,7 +252,7 @@ def smith_waterman_backtracking(matrix: list[list[int]], seq1: str, seq2: str, m
 
 def min_path_recursive(grid: list[list[int]], i: int, j: int) -> int:
     """
-    Calcula el coste mínimo para alcanzar la celda (i, j) desde el origen (0, 0) 
+    Calcula el coste mínimo para alcanzar la celda (i, j) desde el origen (0, 0)
     utilizando una estrategia recursiva pura (fuerza bruta sin memoización).
 
     :param grid: Matriz rectangular de costes numéricos enteros.
@@ -199,7 +277,7 @@ def min_path_recursive(grid: list[list[int]], i: int, j: int) -> int:
 
 def min_path_dp(grid: list[list[int]]) -> tuple[int, list[list[int]]]:
     """
-    Calcula el coste mínimo para ir desde la celda (0, 0) hasta (N-1, M-1) 
+    Calcula el coste mínimo para ir desde la celda (0, 0) hasta (N-1, M-1)
     mediante programación dinámica ascendente (bottom-up).
 
     :param grid: Matriz de costes de dimensiones N x M.
@@ -231,7 +309,7 @@ def min_path_dp(grid: list[list[int]]) -> tuple[int, list[list[int]]]:
 
 def get_optimal_path(grid: list[list[int]]) -> tuple[int, list[tuple[int, int]]]:
     """
-    Reconstruye la secuencia exacta de coordenadas (0, 0) ... (N-1, M-1) que forman 
+    Reconstruye la secuencia exacta de coordenadas (0, 0) ... (N-1, M-1) que forman
     el camino de coste mínimo en la cuadrícula.
 
     Invoca internamente a min_path_dp(grid) para generar la matriz de costes acumulados.
@@ -273,7 +351,7 @@ def get_optimal_path(grid: list[list[int]]) -> tuple[int, list[tuple[int, int]]]
 
 def simulate_single_walk(steps: int) -> tuple[float, float, float]:
     """
-    Simula la trayectoria bidimensional de una sola partícula que parte desde el origen (0.0, 0.0) 
+    Simula la trayectoria bidimensional de una sola partícula que parte desde el origen (0.0, 0.0)
     y da un número determinado de pasos en direcciones aleatorias uniformes [0, 2*pi).
 
     :param steps: Número de pasos a simular.
@@ -285,7 +363,7 @@ def simulate_single_walk(steps: int) -> tuple[float, float, float]:
 
 def monte_carlo_diffusion_simulation(num_particles: int, num_steps: int) -> float:
     """
-    Aplica el método de Monte Carlo simulando un conjunto masivo de partículas independientes 
+    Aplica el método de Monte Carlo simulando un conjunto masivo de partículas independientes
     para calcular la Distancia Cuadrática Media (R^2).
 
     :param num_particles: Número total de partículas independientes a simular.
@@ -298,7 +376,7 @@ def monte_carlo_diffusion_simulation(num_particles: int, num_steps: int) -> floa
 
 def simulate_particle_with_barrier(steps: int, max_radius: float) -> bool:
     """
-    Simula la caminata paso a paso de una partícula evaluando en cada paso si supera 
+    Simula la caminata paso a paso de una partícula evaluando en cada paso si supera
     un radio límite (barrera absorbente).
 
     :param steps: Número máximo de pasos.
@@ -309,7 +387,7 @@ def simulate_particle_with_barrier(steps: int, max_radius: float) -> bool:
 
 def calculate_escape_probability(num_particles: int, num_steps: int, max_radius: float) -> float:
     """
-    Estima la probabilidad de escape de un conjunto de partículas en presencia 
+    Estima la probabilidad de escape de un conjunto de partículas en presencia
     de una barrera absorbente mediante el método de Monte Carlo.
 
     :param num_particles: Número de partículas a simular.
