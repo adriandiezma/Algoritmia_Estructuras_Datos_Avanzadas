@@ -351,43 +351,78 @@ def get_optimal_path(grid: list[list[int]]) -> tuple[int, list[tuple[int, int]]]
 
 def simulate_single_walk(steps: int) -> tuple[float, float, float]:
     """
-    Simula la trayectoria bidimensional de una sola partícula que parte desde el origen (0.0, 0.0)
+    Simula la trayectoria bidimensional de una sola partícula que parte desde el origen (0.0, 0.0) 
     y da un número determinado de pasos en direcciones aleatorias uniformes [0, 2*pi).
 
     :param steps: Número de pasos a simular.
     :return: Tupla con la posición final (x, y) y la distancia euclidiana final al origen.
     """
-    pass
+    if steps <= 0:
+        return (0.0, 0.0, 0.0)
+
+    x = 0.0
+    y = 0.0
+
+    for _ in range(steps):
+        theta = random.uniform(0, 2 * math.pi)
+        x += math.cos(theta)
+        y += math.sin(theta)
+
+    distance = math.sqrt(x**2 + y**2)
+    return (x, y, distance)
+
 
 # III.B El enfoque de Monte Carlo y la Ley de Difusión
 
 def monte_carlo_diffusion_simulation(num_particles: int, num_steps: int) -> float:
     """
-    Aplica el método de Monte Carlo simulando un conjunto masivo de partículas independientes
+    Aplica el método de Monte Carlo simulando un conjunto masivo de partículas independientes 
     para calcular la Distancia Cuadrática Media (R^2).
 
     :param num_particles: Número total de partículas independientes a simular.
     :param num_steps: Número de pasos por caminata.
     :return: Valor de la Distancia Cuadrática Media (R^2).
     """
-    pass
+    if num_particles <= 0:
+        return 0.0
+
+    total_squared_distance = 0.0
+
+    for _ in range(num_particles):
+        _, _, distance = simulate_single_walk(num_steps)
+        total_squared_distance += distance**2
+
+    return total_squared_distance / num_particles
+
 
 # III.C Confinamiento y barreras absorbentes
 
 def simulate_particle_with_barrier(steps: int, max_radius: float) -> bool:
     """
-    Simula la caminata paso a paso de una partícula evaluando en cada paso si supera
+    Simula la caminata paso a paso de una partícula evaluando en cada paso si supera 
     un radio límite (barrera absorbente).
 
     :param steps: Número máximo de pasos.
     :param max_radius: Radio límite de la barrera desde el origen.
     :return: True si la partícula cruza la barrera en algún paso, False en caso contrario.
     """
-    pass
+    x = 0.0
+    y = 0.0
+
+    for _ in range(steps):
+        theta = random.uniform(0, 2 * math.pi)
+        x += math.cos(theta)
+        y += math.sin(theta)
+
+        if math.sqrt(x**2 + y**2) > max_radius:
+            return True
+
+    return False
+
 
 def calculate_escape_probability(num_particles: int, num_steps: int, max_radius: float) -> float:
     """
-    Estima la probabilidad de escape de un conjunto de partículas en presencia
+    Estima la probabilidad de escape de un conjunto de partículas en presencia 
     de una barrera absorbente mediante el método de Monte Carlo.
 
     :param num_particles: Número de partículas a simular.
@@ -395,4 +430,13 @@ def calculate_escape_probability(num_particles: int, num_steps: int, max_radius:
     :param max_radius: Radio de la barrera absorbente.
     :return: Probabilidad de escape expresada en el intervalo [0.0, 1.0].
     """
-    pass
+    if num_particles <= 0:
+        return 0.0
+
+    escaped_particles = 0
+
+    for _ in range(num_particles):
+        if simulate_particle_with_barrier(num_steps, max_radius):
+            escaped_particles += 1
+
+    return escaped_particles / num_particles
