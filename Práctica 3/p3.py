@@ -165,6 +165,13 @@ def smith_waterman_backtracking(matrix: list[list[int]], seq1: str, seq2: str, m
     """
     pass
 
+
+
+
+
+#FUSILADA DE IA: APARTADO 2 ################################################################################################################################################################
+
+
 # =============================================================================
 # II. Optimización de Rutas en una Cuadrícula
 # =============================================================================
@@ -181,7 +188,18 @@ def min_path_recursive(grid: list[list[int]], i: int, j: int) -> int:
     :param j: Índice de la columna de la celda destino.
     :return: Coste acumulado mínimo para llegar a la celda (i, j).
     """
-    pass
+    if i == 0 and j == 0:
+        return grid[0][0]
+    if i == 0:
+        return grid[0][j] + min_path_recursive(grid, 0, j - 1)
+    if j == 0:
+        return grid[i][0] + min_path_recursive(grid, i - 1, 0)
+
+    return grid[i][j] + min(
+        min_path_recursive(grid, i - 1, j),
+        min_path_recursive(grid, i, j - 1)
+    )
+
 
 # II.B Programación Dinámica (Enfoque Bottom-Up)
 
@@ -193,7 +211,27 @@ def min_path_dp(grid: list[list[int]]) -> tuple[int, list[list[int]]]:
     :param grid: Matriz de costes de dimensiones N x M.
     :return: Tupla con el coste mínimo global (int) y la matriz dp de costes acumulados.
     """
-    pass
+    rows = len(grid)
+    cols = len(grid[0])
+
+    dp = [[0] * cols for _ in range(rows)]
+    dp[0][0] = grid[0][0]
+
+    # Inicialización de la primera fila (solo se puede llegar desde la izquierda)
+    for col in range(1, cols):
+        dp[0][col] = dp[0][col - 1] + grid[0][col]
+
+    # Inicialización de la primera columna (solo se puede llegar desde arriba)
+    for row in range(1, rows):
+        dp[row][0] = dp[row - 1][0] + grid[row][0]
+
+    # Rellenado ascendente del resto de la matriz
+    for row in range(1, rows):
+        for col in range(1, cols):
+            dp[row][col] = grid[row][col] + min(dp[row - 1][col], dp[row][col - 1])
+
+    return (dp[rows - 1][cols - 1], dp)
+
 
 # II.C Reconstrucción de la Ruta Óptima
 
@@ -207,7 +245,31 @@ def get_optimal_path(grid: list[list[int]]) -> tuple[int, list[tuple[int, int]]]
     :param grid: Matriz original de costes.
     :return: Tupla con el coste total mínimo y la lista de coordenadas (i, j) de la ruta.
     """
-    pass
+    min_cost, dp = min_path_dp(grid)
+
+    row = len(grid) - 1
+    col = len(grid[0]) - 1
+    path = []
+
+    while row > 0 and col > 0:
+        path.append((row, col))
+        if dp[row - 1][col] <= dp[row][col - 1]:
+            row -= 1
+        else:
+            col -= 1
+
+    while row > 0:
+        path.append((row, 0))
+        row -= 1
+
+    while col > 0:
+        path.append((0, col))
+        col -= 1
+
+    path.append((0, 0))
+    path.reverse()
+
+    return (min_cost, path)
 
 # =============================================================================
 # III. Simulación de Movimiento y Difusión mediante Caminata Aleatoria (Random Walk)

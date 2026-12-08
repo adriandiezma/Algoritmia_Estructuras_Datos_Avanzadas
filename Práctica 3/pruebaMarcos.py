@@ -1,5 +1,7 @@
 import math
 import random
+# I.A Alineamiento Global: Needleman-Wunsch
+
 def needleman_wunsch_matrix(seq1: str, seq2: str, match: int = 2, mismatch: int = -1, gap: int = -1) -> list[list[int]]:
     """
     Construye y devuelve la matriz completa de programación dinámica para el 
@@ -51,5 +53,70 @@ def needleman_wunsch_matrix(seq1: str, seq2: str, match: int = 2, mismatch: int 
 
     return matrix
 
-lista = needleman_wunsch_matrix("CAT", "CT")
+def needleman_wunsch_backtracking(matrix: list[list[int]], seq1: str, seq2: str, match: int = 2, mismatch: int = -1, gap: int = -1) -> tuple[str, str, int]:
+    """
+    Reconstruye las secuencias alineadas globalmente y calcula el score total a partir 
+    de la matriz de programación dinámica de Needleman-Wunsch mediante backtracking.
+
+    El backtracking comienza en la esquina inferior derecha (len(seq2), len(seq1)) y 
+    recorre la matriz hasta la esquina superior izquierda (0, 0). 
+    En la estructura de la matriz, seq1 se desarrolla en columnas y seq2 en filas.
+
+    :param matrix: Matriz de programación dinámica previamente calculada.
+    :param seq1: Primera secuencia original (desarrollada en columnas).
+    :param seq2: Segunda secuencia original (desarrollada en filas).
+    :param match: Puntuación acordada para una coincidencia.
+    :param mismatch: Penalización por diferencia.
+    :param gap: Penalización por hueco.
+    :return: Tupla con (aligned_seq1, aligned_seq2, total_score).
+    """
+    col = len(seq1)
+    row = len(seq2)
+
+    str1 = ""
+    str2 = ""
+    total_score = matrix[row][col]
+
+    while col > 0 and row > 0:
+        obj = matrix[row - 1][col - 1]
+        if seq1[col - 1] == seq2[row - 1]:
+            diag_score = obj + match
+        else:
+            diag_score = obj + mismatch
+
+        # Prioridad 1: Diagonal (match o mismatch)
+        if diag_score == matrix[row][col]:
+            str1 = seq1[col - 1] + str1
+            str2 = seq2[row - 1] + str2
+            row = row - 1
+            col = col - 1
+
+        # Prioridad 2: Arriba (consume letra de seq2, hueco en seq1)
+        elif matrix[row - 1][col] + gap == matrix[row][col]:
+            str1 = "-" + str1
+            str2 = seq2[row - 1] + str2
+            row = row - 1
+
+        # Prioridad 3: Izquierda (consume letra de seq1, hueco en seq2)
+        elif matrix[row][col - 1] + gap == matrix[row][col]:
+            str1 = seq1[col - 1] + str1
+            str2 = "-" + str2
+            col = col - 1
+
+    # Si llegamos a la columna 0 pero quedan filas, subimos hasta (0, 0)
+    while row > 0:
+        str1 = "-" + str1
+        str2 = seq2[row - 1] + str2
+        row = row - 1
+
+    # Si llegamos a la fila 0 pero quedan columnas, vamos a la izquierda hasta (0, 0)
+    while col > 0:
+        str1 = seq1[col - 1] + str1
+        str2 = "-" + str2
+        col = col - 1
+
+    return (str1, str2, total_score)
+
+lista = needleman_wunsch_matrix("HEAL", "HIEL")
 print(lista)
+print(needleman_wunsch_backtracking(lista, "HEAL", "HIEL"))
