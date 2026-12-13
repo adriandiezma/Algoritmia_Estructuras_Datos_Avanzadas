@@ -8,6 +8,36 @@ from typing import List, Tuple, Dict, Optional
 import random
 
 # =============================================================================
+# Validación de entradas (compartida por las funciones del apartado I)
+# =============================================================================
+
+def _validate_amount(amount: int) -> None:
+    """
+    Comprueba que la cantidad objetivo es un entero no negativo.
+
+    Raises:
+        ValueError: si amount no es entero o es negativo.
+    """
+    if not isinstance(amount, int) or amount < 0:
+        raise ValueError(f"La cantidad objetivo debe ser un entero >= 0 (recibido: {amount!r}).")
+
+
+def _validate_coins(coins: List[int]) -> None:
+    """
+    Comprueba que todas las denominaciones son enteros estrictamente positivos.
+    Una lista vacía es válida (simplemente no permite formar ninguna cantidad > 0).
+
+    Raises:
+        ValueError: si alguna denominación no es un entero positivo. Una
+        denominación <= 0 haría que el bucle codicioso no terminase nunca
+        (resto que no decrece) y que la tabla de DP se indexase fuera de rango.
+    """
+    for coin in coins:
+        if not isinstance(coin, int) or coin <= 0:
+            raise ValueError(f"Las denominaciones deben ser enteros > 0 (recibido: {coin!r}).")
+
+
+# =============================================================================
 # I. Problema del cambio de monedas
 # =============================================================================
 
@@ -15,7 +45,13 @@ def greedy_change(coins: List[int], amount: int) -> Tuple[List[int], int]:
     """
     Estrategia codiciosa para el problema del cambio de monedas.
     Selecciona en cada paso la moneda de mayor valor que no supere la cantidad restante.
+
+    Raises:
+        ValueError: si amount es negativo o alguna denominación no es positiva.
     """
+    _validate_amount(amount)
+    _validate_coins(coins)
+
     # Ordenar las monedas de mayor a menor valor
     sorted_coins = sorted(coins, reverse=True)
     
@@ -36,7 +72,19 @@ def optimal_change(coins: List[int], amount: int) -> Optional[List[int]]:
     """
     Solución óptima mediante programación dinámica para el problema del cambio de monedas.
     Determina el menor número de monedas necesario para obtener la cantidad objetivo.
+
+    Devuelve None si la cantidad no se puede formar con las monedas dadas
+    (incluida una lista de monedas vacía con amount > 0) y [] si amount == 0.
+
+    Raises:
+        ValueError: si amount es negativo (con amount < 0 la creación de las
+            filas de la matriz fallaba con un error poco descriptivo) o si
+            alguna denominación no es un entero positivo.
     """
+    # Casos borde: se validan ANTES de construir la matriz de estados
+    _validate_amount(amount)
+    _validate_coins(coins)
+
     if amount == 0:
         return []
     
@@ -86,7 +134,15 @@ def compare_change(coins: List[int], max_amount: int) -> Dict[str, List[int]]:
     """
     Evalúa todas las cantidades entre 1 y max_amount, clasifica cada cantidad en
     'optimal', 'suboptimal', 'greedy_failed' o 'impossible'.
+
+    Si max_amount < 1 no hay ninguna cantidad que evaluar y se devuelve el
+    diccionario con las cuatro listas vacías (una cantidad objetivo cero o
+    negativa se trata como un error de uso, no como una cantidad "imposible").
     """
+    # Caso borde explícito (antes solo ocurría de forma implícita, porque
+    # range(1, max_amount + 1) es vacío cuando max_amount < 1)
+    if max_amount < 1:
+        return {"optimal": [], "suboptimal": [], "greedy_failed": [], "impossible": []}
 
     lst_optimal = []
     lst_suboptimal = []

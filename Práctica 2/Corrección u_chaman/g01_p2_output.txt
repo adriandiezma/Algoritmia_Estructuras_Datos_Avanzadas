@@ -1,0 +1,74 @@
+=====================================================================
+INICIANDO BATERÍA DE PRUEBAS AUTOMÁTICAS - PRÁCTICA 2
+=====================================================================
+
+=====================================================================
+I. PRUEBAS: CAMBIO DE MONEDAS (Greedy vs Programación Dinámica)
+=====================================================================
+
+--- I.A: Algoritmo Codicioso (greedy_change) ---
+  [PASS] Ejemplo 1 (Monedas Estándar): amount=87
+  [PASS] Ejemplo 2 (Subóptimo pero exacto): amount=6
+  [PASS] Ejemplo 3 (Incompleto/Remainder > 0): amount=7
+  [PASS] Sin monedas aplicables: amount=3
+
+--- I.B: Solución Óptima con DP (optimal_change) ---
+  [PASS] Ejemplo 1 (DP encuentra [3, 3]): amount=6
+  [PASS] Ejemplo 2 (Imposible devuelve None): amount=7
+  [PASS] Caso base: amount=0 devuelve []
+
+--- I.C: Clasificación y Comparación (compare_change) ---
+  [PASS] Clasificación de 1 a 6 para sistema [4, 3, 1]
+
+--- I.D: Verificación sobre Sistemas Monetarios Experimentales ---
+  [PASS] Sistema [200, 100, 50, 20, 10, 5, 2, 1] clasifica 100 cantidades exactas
+  [PASS] Sistema [10, 5, 2, 1] clasifica 100 cantidades exactas
+  [PASS] Sistema [25, 10, 4, 1] clasifica 100 cantidades exactas
+  [PASS] Sistema [4, 3, 1] clasifica 100 cantidades exactas
+
+=====================================================================
+II. PRUEBAS: SELECCIÓN DE ACTIVIDADES
+=====================================================================
+
+--- II.A: Selección de Actividades Compatibles ---
+  [PASS] Ejemplo 1 del Enunciado
+  [PASS] Inmutabilidad de la lista de entrada
+  [PASS] Criterio de desempate por start/identifier
+
+--- II.B: Generador de Actividades ---
+  [PASS] Generación de n=10 actividades
+  [PASS] Reproducibilidad mediante semilla (seed=42)
+  [PASS] Validación de campos, duraciones y formato A0..An-1
+
+--- II.C: Trazado Experimental de Tamaños (100, 500, 1000, 5000) ---
+  [INFO] N= 100 | Seleccionadas:  66 (66.00%) | Tiempo:  0.023 ms
+  [INFO] N= 500 | Seleccionadas: 185 (37.00%) | Tiempo:  0.138 ms
+  [INFO] N=1000 | Seleccionadas: 250 (25.00%) | Tiempo:  0.286 ms
+  [INFO] N=5000 | Seleccionadas: 567 (11.34%) | Tiempo:  1.448 ms
+
+=====================================================================
+III. PRUEBAS: PLANIFICACIÓN DE TAREAS CON FECHAS LÍMITE
+=====================================================================
+
+--- III.A: Planificación Codiciosa de Tareas (job_scheduling) ---
+  [PASS] Ejemplo 1 del Enunciado: Beneficio Total = 142
+  [PASS] Ejemplo 1 del Enunciado: Secuencia de Intervalos
+  [PASS] Caso Lista Vacía devuelve ([], 0)
+
+--- III.B: Generador de Tareas ---
+  [PASS] Generación de n=100 tareas
+  [PASS] Reproducibilidad con seed=42
+  [PASS] Validación de beneficio [1,1000] y deadline [1, 10]
+
+--- III.C: Trazado Experimental de Tamaños (100, 500, 1000, 5000) ---
+  [INFO] N= 100 | Asignadas:   10 (10.00%) | Beneficio:    9578 | Tiempo:  0.040 ms
+  [INFO] N= 500 | Asignadas:   50 (10.00%) | Beneficio:   47584 | Tiempo:  0.301 ms
+  [INFO] N=1000 | Asignadas:  100 (10.00%) | Beneficio:   94923 | Tiempo:  0.881 ms
+  [INFO] N=5000 | Asignadas:  500 (10.00%) | Beneficio:  473174 | Tiempo: 15.831 ms
+
+=====================================================================
+RESUMEN GENERAL Y VEREDICTO FINAL
+=====================================================================
+Pruebas superadas: 24 / 24
+
+>>> VEREDICTO GLOBAL: ALL TESTS PASSED (PASS) <<<
