@@ -1,0 +1,120 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[spanish]{babel}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[a4paper, margin=2cm]{geometry} 
+
+\title{Práctica 3: Programación Dinámica}
+\author{Adrián Diezma y Marcos Delgado}
+
+\begin{document}
+
+\maketitle
+
+\section*{I. Alineamiento de proteínas}
+
+\subsection*{I.C Cuestiones}
+
+\vspace{0.2cm}
+
+\begin{enumerate}
+    \item \textbf{¿En qué se diferencia fundamentalmente la inicialización de los bordes (primera fila y columna) entre Needleman-Wunsch y Smith-Waterman, y qué impacto directo tiene esta diferencia en el significado biológico del alineamiento obtenido?} \\
+    La principal diferencia está en cómo tratan los huecos al principio de las secuencias:
+    \begin{itemize}
+        \item \textbf{Needleman-Wunsch:} Inicializa la primera fila y la primera columna acumulando la penalización por hueco ($M[0][j] = j \cdot \texttt{gap}$ y $M[i][0] = i \cdot \texttt{gap}$). Esto obliga a emparejar ambas secuencias completas de principio a fin, penalizando cualquier desajuste inicial.
+        \item \textbf{Smith-Waterman:} Inicializa tanto la primera fila como la primera columna a $0$ (y además trunca a $0$ cualquier valor negativo en el resto de la tabla). Así, empezar el alineamiento más adelante en cualquiera de las cadenas no tiene coste.
+    \end{itemize}
+    \textbf{Impacto biológico:} Needleman-Wunsch realiza un alineamiento \textit{global}, por lo que sirve para comparar secuencias de longitud parecida que están emparentadas en toda su extensión (como genes homólogos). En cambio, Smith-Waterman hace un alineamiento \textit{local}, lo que permite ignorar zonas muy distintas o diferencias grandes de tamaño para encontrar únicamente regiones concretas muy conservadas, como dominios funcionales o sitios activos compartidos entre proteínas.
+
+\vspace{0,2cm}
+
+    \item \textbf{Analiza la complejidad temporal y espacial de ambos algoritmos para dos secuencias de longitudes $m$ y $n$. Si se dispusiera de una limitación estricta de memoria RAM en un sistema embebido, ¿cómo se podría optimizar el almacenamiento de la matriz en Needleman-Wunsch para calcular el \textit{score} final?}
+    \begin{itemize}
+        \item \textbf{Complejidad temporal:} En ambos algoritmos es $\mathcal{O}(m \cdot n)$, ya que hay que recorrer todas las celdas de una matriz de $(m + 1) \times (n + 1)$ haciendo un número constante de operaciones en cada una. El recorrido de \textit{backtracking} tarda como mucho $\mathcal{O}(m + n)$, por lo que queda absorbido por el relleno de la tabla.
+        \item \textbf{Complejidad espacial:} Ambos requieren $\mathcal{O}(m \cdot n)$ de memoria en su versión estándar para guardar la matriz entera y poder reconstruir después el alineamiento mediante \textit{backtracking}.
+        \item \textbf{Optimización en sistemas embebidos:} Para calcular una celda $M[i][j]$ solo necesitamos mirar la celda de arriba, la de la izquierda y la diagonal superior izquierda. Si únicamente nos interesa obtener el \textit{score} final ($M[m][n]$) y no reconstruir las cadenas alineadas, no hace falta guardar toda la matriz: basta con mantener en memoria dos vectores de una dimensión (la fila anterior y la fila actual) e ir sobreescribiéndolos en cada iteración (o incluso un solo vector apoyándonos en una variable auxiliar para no perder el valor diagonal). Poniendo la secuencia más corta en las columnas, reducimos el gasto de memoria a $\mathcal{O}(\min(m, n))$.
+    \end{itemize}
+\end{enumerate}
+
+
+\section*{II. Optimización de Rutas en una Cuadrícula}
+
+\subsection*{II.D Cuestiones}
+
+\vspace{0.3cm}
+
+\begin{enumerate}
+    \item \textbf{Escalabilidad temporal: Explica por qué la función recursiva colapsa al aumentar el tamaño de la matriz (ej. $15 \times 15$) mientras que la función por programación dinámica se resuelve instantáneamente.} \\
+    El problema está en que la versión recursiva pura (\texttt{min\_path\_recursive}) no guarda los resultados intermedios y recalcula los mismos subproblemas una y otra vez. Al abrir dos ramas en cada celda (arriba e izquierda), el árbol de llamadas crece de forma exponencial, concretamente como $\mathcal{O}(2^{N+M})$ (el número exacto de caminos distintos es $\binom{N+M-2}{N-1}$). Para una matriz de $15 \times 15$, esto supone más de 40 millones de llamadas recursivas ($\binom{28}{14}$), y a partir de $20 \times 20$ supera los 35.000 millones, haciendo que el tiempo de ejecución se dispare.
+
+    En cambio, la programación dinámica (\texttt{min\_path\_dp}) almacena el coste mínimo de cada celda en la matriz \texttt{dp} y reutiliza esos valores ya calculados. De este modo, cada casilla se evalúa una única vez en tiempo constante, reduciendo la complejidad temporal a $\mathcal{O}(N \cdot M)$ (apenas 225 operaciones para $15 \times 15$), lo que permite resolverlo al instante.
+
+\vspace{0,2cm}
+
+    \item \textbf{Optimización espacial: La tabla de programación dinámica consume $\mathcal{O}(N \cdot M)$ espacio auxiliar. Razona cómo podrías reducir el consumo de memoria a $\mathcal{O}(\min(N, M))$ sabiendo que para calcular la fila actual solo necesitas los datos de la fila inmediatamente anterior.} \\
+    Para calcular el valor de cualquier celda \texttt{dp[i][j]} solo necesitamos consultar la celda de arriba (\texttt{dp[i-1][j]}) y la de la izquierda (\texttt{dp[i][j-1]}), por lo que las filas anteriores dejan de ser útiles en cuanto terminamos de procesar la fila actual.
+
+    Si únicamente queremos obtener el coste mínimo final (sin reconstruir el camino mediante \textit{backtracking}), podemos sustituir la matriz bidimensional por un único vector unidimensional de tamaño $M$ e ir actualizándolo de izquierda a derecha: antes de sobrescribir la posición \texttt{dp[j]}, esta contiene el valor de la fila superior, mientras que \texttt{dp[j-1]} ya guarda el nuevo valor recién calculado a su izquierda. Además, si la matriz tiene más columnas que filas ($M > N$), podemos recorrerla por columnas usando un vector de tamaño $N$. Eligiendo siempre la dimensión más pequeña para el vector auxiliar, el espacio se reduce a $\mathcal{O}(\min(N, M))$.
+\end{enumerate}
+
+
+\section*{III. Simulación de Movimiento y Difusión mediante Caminata Aleatoria (Random Walk)}
+
+\subsection*{III.A.2 Cuestiones para reflexionar}
+\vspace{0.2cm}
+
+\begin{enumerate}
+    \item \textbf{Ejecuta tu función varias veces para un número fijo de pasos (por ejemplo, $N=50$). ¿Obtienes siempre la misma posición final y la misma distancia al origen? ¿Por qué ocurre esto y qué nombre recibe este tipo de sistemas computacionales?} \\
+    No, en cada ejecución se obtienen coordenadas y distancias distintas. Esto ocurre porque en cada paso el ángulo de desplazamiento $\theta \in [0, 2\pi)$ se genera de forma aleatoria sin fijar ninguna semilla (como pide el enunciado), por lo que cada trayectoria sigue un camino diferente. Este tipo de sistemas que dependen de variables aleatorias y no son deterministas se llaman \textbf{sistemas estocásticos o probabilísticos}.
+
+\vspace{0,2cm}
+
+    \item \textbf{Explica por qué analizar una única partícula es insuficiente para estudiar fenómenos de difusión en la naturaleza y cómo el método de Monte Carlo resuelve esta limitación.} \\
+    Una sola partícula sigue un movimiento aleatorio e impredecible (por ejemplo, podría dar vueltas cerca del origen todo el rato solo por puro azar), por lo que su comportamiento individual no sirve para describir un fenómeno mayor como la dispersión de un gas (como se ejemplifica en el enunciado). El método de Monte Carlo resuelve este problema simulando miles de partículas independientes y haciendo un promedio de sus resultados. Después, gracias a la Ley de los Grandes Números, las fluctuaciones individuales se compensan entre sí y se llega a una ley estadística estable y con sentido.
+\end{enumerate}
+
+\vspace{0.3cm}
+\subsection*{III.B.2 Cuestiones para reflexionar}
+\vspace{0.2cm}
+
+\begin{enumerate}
+    \item \textbf{Confirma numéricamente: Simula $M=1000$ partículas con diferentes valores de pasos ($N=50, 100, 200, 500$). Calcula en cada caso la relación $\frac{\langle R^{2}\rangle}{N}$. ¿Qué valor constante o aproximado observas?} \\
+    Al ejecutar la simulación con $M = 1000$ partículas, se observa que el cociente $\frac{\langle R^{2}\rangle}{N}$ se mantiene siempre muy próximo a la constante \textbf{$1$} (con ligeras variaciones propias del muestreo aleatorio), como se muestra en la Tabla \ref{tab:difusion}:
+
+    \begin{table}[h!]
+    \centering
+    \caption{Resultados experimentales de la Distancia Cuadrática Media para $M = 1000$ partículas.}
+    \label{tab:difusion}
+    \begin{tabular}{|c|c|c|}
+    \hline
+    \textbf{Pasos ($N$)} & \textbf{Distancia Cuadrática Media ($\langle R^2 \rangle$)} & \textbf{Relación $\langle R^2 \rangle / N$} \\ \hline
+    50 & 49.64 & 0.993 \\ \hline
+    100 & 101.38 & 1.014 \\ \hline
+    200 & 198.15 & 0.991 \\ \hline
+    500 & 504.72 & 1.009 \\ \hline
+    \end{tabular}
+    \end{table}
+
+    \item \textbf{Justifica físicamente: Relaciona tu resultado anterior con la Ley de Difusión de Einstein para el movimiento browniano. ¿Qué nos dice esta relación matemática sobre cómo se desplazan las partículas en función del tiempo (o del número de pasos)?} \\
+    Según la Ley de Difusión de Einstein en dos dimensiones, el desplazamiento cuadrático medio es directamente proporcional al tiempo transcurrido ($\langle R^2 \rangle = 4Dt$, donde $t$ equivale al número de pasos $N$ y el coeficiente de difusión es $D = 1/4$ al dar pasos de longitud unidad). Esto implica que la distancia media real a la que se aleja una partícula del origen no crece linealmente con el tiempo, sino con su raíz cuadrada ($\sqrt{\langle R^2 \rangle} \propto \sqrt{N}$); es decir, las partículas se dispersan rápido al principio, pero cada vez les cuesta más avanzar hacia zonas más alejadas.
+\end{enumerate}
+
+\vspace{0.3cm}
+\subsection*{III.C.3 Cuestiones para reflexionar}
+\vspace{0.2cm}
+
+\begin{enumerate}
+    \item \textbf{Analiza el impacto de los parámetros: Fija un radio de barrera (por ejemplo, $R_{max}=15$) y varía el número máximo de pasos permitidos (por ejemplo, pon 50, 200 y 500 pasos). ¿Cómo cambia la probabilidad de escape? Justifica por qué tiene sentido lógico y físico este comportamiento.} \\
+    Para un radio fijo $R_{\max} = 15$, la probabilidad de escape aumenta notablemente conforme incrementamos el número máximo de pasos: para $N=50$ es muy baja (en torno a $0.016$), para $N=200$ sube hasta aproximadamente $0.54$, y para $N=500$ roza la certeza ($\approx 0.93$). Físicamente tiene todo el sentido porque, por la ley de difusión ($\sqrt{\langle R^2 \rangle} \approx \sqrt{N}$), con $50$ pasos el avance típico es $\sqrt{50} \approx 7.07 < 15$ y casi ninguna partícula alcanza el borde; con $200$ pasos ($\sqrt{200} \approx 14.14$) ya están en el orden del radio límite, y con $500$ pasos ($\sqrt{500} \approx 22.36$) disponen de tiempo suficiente para acabar cruzando la barrera con muy alta probabilidad.
+
+\vspace{0,2cm}
+
+    \item \textbf{Explica por qué evaluar la condición de cruce paso a paso dentro del bucle (y no solo al finalizar la caminata) es un requisito indispensable y crítico para obtener un resultado correcto en esta simulación.} \\
+    Porque una barrera absorbente representa una frontera física que la partícula atraviesa en el instante en que la toca, abandonando el recinto de forma irreversible (como una molécula que sale por un poro). Si solo comprobáramos la distancia al final de los $N$ pasos, una partícula que hubiese cruzado $R_{\max}$ en el paso 30 pero que por azar hubiese vuelto a entrar dentro del círculo en el paso 200 se contabilizaría erróneamente como confinada, falseando a la baja la probabilidad real de escape.
+\end{enumerate}
+
+\end{document}
