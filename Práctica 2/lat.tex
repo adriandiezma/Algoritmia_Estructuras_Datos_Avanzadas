@@ -1,36 +1,485 @@
-\section*{IV. Cuestiones generales}
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[spanish]{babel}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{caption}
+% Reducimos ligeramente los márgenes para aprovechar el folio
+\usepackage[a4paper, margin=2cm]{geometry}
 
-\subsection*{IV.A Comparativa y reflexión sobre los algoritmos estudiados}
+\title{Práctica 2: Algoritmos codiciosos}
+\author{Adrián Diezma Castro y Marcos Delgado Ruiz}
 
-A continuación, se responden las cuestiones generales planteadas comparando los tres algoritmos codiciosos y el paradigma de programación dinámica 114]:
+\begin{document}
+
+\maketitle
+
+% =============================================================================
+\section*{I. Problema del cambio de monedas}
+% =============================================================================
+
+Se implementaron y comprobaron las funciones de los apartados I.A, I.B e I.C, de modo que
+se pueden comparar la aproximación codiciosa y la basada en programación dinámica. A
+continuación se resumen las decisiones de implementación más relevantes y, en I.D, se
+analizan los resultados experimentales y se responde a las cuestiones planteadas.
+
+\begin{itemize}
+    \item \texttt{greedy\_change} ordena las monedas internamente (no asume que lleguen
+    ordenadas) y toma en cada paso la mayor moneda que cabe en el resto.
+    \item \texttt{optimal\_change} rellena una matriz de programación dinámica de
+    dimensión $(n+1)\times(A+1)$ con las monedas ordenadas de menor a mayor y reconstruye
+    la solución desde la última fila. Durante la reconstrucción se prioriza siempre la
+    moneda mayor, de modo que, si varias combinaciones usan el mismo número mínimo de
+    monedas, se devuelve la lexicográficamente mayor con las monedas de mayor a menor, como
+    exige el enunciado. Casos borde: para \texttt{amount} $=0$ devuelve \texttt{[]}; para
+    una cantidad negativa, una lista de monedas vacía o una cantidad sin combinación
+    exacta devuelve \texttt{None}. Una moneda no positiva (el enunciado garantiza enteros
+    positivos) lanza \texttt{ValueError}, pues haría que el algoritmo codicioso no
+    terminase nunca.
+    \item \texttt{compare\_change} calcula el número mínimo de monedas de \emph{todas} las
+    cantidades de una sola vez con un vector de programación dinámica
+    ($\mathcal{O}(n\cdot \texttt{max\_amount})$), en lugar de ejecutar
+    \texttt{optimal\_change} desde cero para cada cantidad
+    ($\mathcal{O}(n\cdot \texttt{max\_amount}^2)$ en total). Si $\texttt{max\_amount}<1$,
+    el rango $1,\dots,\texttt{max\_amount}$ es vacío y devuelve el diccionario con las
+    cuatro listas vacías.
+\end{itemize}
+
+\subsection*{I.D Análisis experimental}
+
+A continuación se presentan los resultados obtenidos tras evaluar la efectividad del
+algoritmo codicioso frente a la programación dinámica para cantidades comprendidas entre
+1 y 500 en cuatro sistemas monetarios distintos.
+
+\begin{table}[h!]
+\centering
+\caption{Clasificación de resultados para cantidades entre 1 y 500.}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Sistema de Monedas} & \textbf{Optimal} & \textbf{Suboptimal} & \textbf{Greedy Failed} & \textbf{Impossible} \\ \hline
+$[200, 100, 50, 20, 10, 5, 2, 1]$ & 500 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0 (0.0\%) \\ \hline
+$[10, 5, 2, 1]$ & 500 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0 (0.0\%) \\ \hline
+$[25, 10, 4, 1]$ & 500 (100.0\%) & 0 (0.0\%) & 0 (0.0\%) & 0 (0.0\%) \\ \hline
+$[4, 3, 1]$ & 376 (75.2\%) & 124 (24.8\%) & 0 (0.0\%) & 0 (0.0\%) \\ \hline
+\end{tabular}
+\end{table}
+
+Los cuatro sistemas contienen la moneda de valor 1, por lo que siempre existe una
+combinación exacta y \texttt{greedy\_change} nunca se queda sin completar la cantidad:
+\emph{greedy failed} e \emph{impossible} son 0 en todos. Esas dos categorías solo pueden
+aparecer en sistemas sin moneda 1: por ejemplo, con $[5,3]$ la cantidad $7$ es
+\emph{impossible} y la cantidad $11$ es \emph{greedy failed}, porque el codicioso toma
+$5+5$ y se queda con resto $1$, aunque $11=5+3+3$.
+
+\paragraph{Comparación experimental de tiempos de ejecución:}
+Cada medición se repitió diez veces sobre las mismas entradas y se representa el tiempo
+medio por llamada (Figura~\ref{fig:comparativa_tiempos_todos}). Para cada sistema
+monetario se generó una gráfica y todas muestran el mismo comportamiento:
+\begin{itemize}
+    \item \textbf{Estrategia codiciosa (\texttt{greedy\_change}):} la curva es casi plana
+    y está pegada al eje horizontal (tiempos del orden del microsegundo). Solo crece de forma
+    muy leve en los sistemas con monedas pequeñas (por ejemplo, $[4,3,1]$), porque el
+    bucle debe emitir más monedas a medida que aumenta la cantidad (coste
+    $\mathcal{O}(n+k)$).
+    \item \textbf{Programación dinámica (\texttt{optimal\_change}):} crecimiento
+    claramente lineal con la cantidad a devolver, debido al rellenado de la matriz de
+    estados. Para $\texttt{amount}=500$ es entre decenas y cientos de veces más
+    lenta que la estrategia codiciosa, según el sistema.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{comparativa_tiempos_sistema_1.png}
+        \caption{Sistema $[200, 100, 50, 20, 10, 5, 2, 1]$}
+        \label{fig:tiempos_sis1}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{comparativa_tiempos_sistema_2.png}
+        \caption{Sistema $[10, 5, 2, 1]$}
+        \label{fig:tiempos_sis2}
+    \end{subfigure}
+
+    \vspace{0.5cm}
+
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{comparativa_tiempos_sistema_3.png}
+        \caption{Sistema $[25, 10, 4, 1]$}
+        \label{fig:tiempos_sis3}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{comparativa_tiempos_sistema_4.png}
+        \caption{Sistema $[4, 3, 1]$}
+        \label{fig:tiempos_sis4}
+    \end{subfigure}
+    \caption{Comparación experimental de tiempos de ejecución entre \texttt{greedy\_change} y \texttt{optimal\_change}.}
+    \label{fig:comparativa_tiempos_todos}
+\end{figure}
+
+\paragraph{Discusión sobre eficiencia y calidad de la solución:}
+\begin{itemize}
+    \item En los sistemas $[200, \dots, 1]$, $[10, 5, 2, 1]$ y $[25, 10, 4, 1]$, el
+    algoritmo codicioso alcanza la solución óptima en el 100.0\% de las cantidades
+    analizadas (1--500) con un gasto de recursos prácticamente nulo.
+    \item En el sistema $[4, 3, 1]$, el 24.8\% de las cantidades (124 de 500) se resuelve
+    de forma exacta pero con más monedas de las necesarias. Cuando la calidad importa hay
+    que usar programación dinámica, asumiendo su coste de tiempo y de memoria.
+\end{itemize}
+
+\subsection*{Cuestiones planteadas}
 
 \begin{enumerate}
-    
-    \item \textbf{¿Qué rasgos permiten afirmar que los tres algoritmos estudiados son codiciosos?} \\
-    Los tres algoritmos construyen la solución paso a paso, tomando en cada iteración la decisión que parece óptima en ese momento exacto (óptimo local) basándose en una regla heurística clara: elegir la moneda de mayor valor que quepa la actividad que termine antes o la tarea que aporte mayor beneficio Además, una vez que toman una decisión (seleccionar o descartar un elemento), no vuelven atrás ni reconsideran combinaciones alternativas (carecen de \textit{backtracking})91, 96].
-    
-    \item \textbf{¿En qué problemas se garantiza una solución óptima?} \\
-    Se garantiza una solución globalmente óptima en el problema de la \textbf{Selección de actividades} (justificado matemáticamente por el argumento de intercambio, ya que elegir la que termina antes siempre maximiza el espacio libre y en la \textbf{Planificación de tareas con fechas límite} (dado que todas las tareas ocupan un intervalo unitario y se da prioridad estricta a las de mayor beneficio.
-    
-    \item \textbf{¿En qué problema puede obtenerse una solución subóptima?} \\
-    En el problema del \textbf{Cambio de monedas}105]. Si el sistema monetario utilizado no es canónico (por ejemplo, el sistema $[4, 3, 1]$ del enunciado, el algoritmo codicioso puede encontrar un cambio exacto pero devolviendo un número mayor de monedas de las estrictamente necesarias. Por ejemplo, para devolver $6$, la estrategia codiciosa escoge primero el $4$, dejando un resto de $2$ que cubre con dos monedas de $1$ (total: 3 monedas), mientras que la solución óptima es usar dos monedas de $3$
-    
-    \item \textbf{¿Por qué no basta con que una decisión parezca localmente óptima?} \\
-    Porque una decisión localmente óptima (miope) no evalúa las consecuencias a largo plazo. Tomar el mayor beneficio o la opción más grande de forma inmediata puede forzarnos a un conjunto de decisiones muy pobres en los pasos posteriores105]. En el caso de las monedas, coger la denominación más grande bloquea el acceso a utilizar combinaciones de monedas medianas que en su conjunto serían más eficientes
-    
-    \item \textbf{¿Qué diferencias hay entre los tres algoritmos en complejidad temporal y espacial?} \\
-    Las complejidades varían según la operación algorítmica que domina en cada problema 114]:
+    \item \textbf{¿Cuál es el criterio codicioso utilizado?} \\
+    Seleccionar en cada paso la moneda de mayor valor que no supere la cantidad restante
+    por devolver, repitiendo este proceso hasta que la cantidad restante sea cero (o ya no
+    quepa ninguna moneda).
+
+    \item \textbf{¿Funciona correctamente para todos los sistemas monetarios?} \\
+    No. Es óptimo en los sistemas llamados ``canónicos'', como $[200, \dots, 1]$ y
+    $[10, 5, 2, 1]$, y en el rango analizado también en $[25, 10, 4, 1]$ (100.0\% de
+    cantidades óptimas). En sistemas no canónicos como $[4, 3, 1]$ devuelve en el 24.8\%
+    de los casos una combinación exacta pero con más monedas de las necesarias (para la
+    cantidad 6 elige $[4, 1, 1]$, con 3 monedas, en lugar de $[3, 3]$, con 2). Además, si
+    el sistema no contiene la moneda 1 puede ni siquiera completar la cantidad aunque
+    exista solución: con $[5, 3]$ y la cantidad 11 devuelve $([5, 5], 1)$, pese a que
+    $11 = 5 + 3 + 3$.
+
+    \item \textbf{¿Cuál es la complejidad temporal de la solución codiciosa?} \\
+    $\mathcal{O}(n \log n + k)$, donde $n$ es el número de tipos de moneda y $k$ el número
+    de monedas devueltas ($k \le \texttt{amount}$): la ordenación de las monedas cuesta
+    $\mathcal{O}(n \log n)$, el recorrido de los tipos de moneda $\mathcal{O}(n)$ y el
+    bucle \texttt{while} añade una iteración por cada moneda devuelta. Si la lista ya
+    estuviera ordenada de mayor a menor, quedaría $\mathcal{O}(n + k)$.
+
+    \item \textbf{¿Cuál es la complejidad temporal y espacial de la programación dinámica?}
     \begin{itemize}
-        \item \textbf{Cambio de monedas codicioso:} Tiempo $\mathcal{O}(m \log m + k)$, dominado por la ordenación de las $m$ denominaciones y la emisión de las $k$ monedas devueltas. Espacio $\mathcal{O}(k)$ necesario para almacenar la lista resultante.
-        \item \textbf{Selección de actividades:} Tiempo $\mathcal{O}(n \log n)$, dominado por la ordenación inicial de los $n$ intervalos temporales. Espacio $\mathcal{O}(n)$ en el peor de los casos para almacenar la lista de tuplas seleccionadas.
-        \item \textbf{Planificación de tareas:} Tiempo $\mathcal{O}(n \log n + nD)$, debido a la ordenación de $n$ tareas y a la búsqueda del slot libre recorriendo las $D$ posiciones del plazo máximo. Espacio $\mathcal{O}(n + D)$ para guardar la salida.
+        \item \textbf{Complejidad temporal:} $\mathcal{O}(n \cdot A)$, donde $n$ es el
+        número de tipos de moneda y $A$ la cantidad objetivo (\texttt{amount}), al tener
+        que rellenar cada celda de la matriz una sola vez en tiempo constante. Es
+        pseudo-polinomial: depende del \emph{valor} de $A$ y no solo del tamaño de la
+        entrada.
+        \item \textbf{Complejidad espacial:} en \emph{nuestra implementación} es
+        $\mathcal{O}(n \cdot A)$, porque conservamos la matriz completa de estados de
+        dimensión $(n+1)\times(A+1)$ y reconstruimos la solución recorriéndola hacia
+        atrás (\textit{backtracking}). Este coste no es, sin embargo, inherente al
+        problema: la fila $i$ solo depende de la fila $i-1$ y de sí misma, de modo que
+        basta un vector unidimensional $D[0..A]$ con el número mínimo de monedas para
+        cada cantidad, y la solución se reconstruye sin matriz buscando en cada paso una
+        moneda $c$ con $D[a-c]=D[a]-1$. Así el espacio baja a $\mathcal{O}(A)$ (más
+        $\mathcal{O}(k)$ de la lista devuelta) y el tiempo se mantiene en
+        $\mathcal{O}(n \cdot A)$. Mantuvimos la matriz por claridad y porque permite
+        fijar de forma sencilla el desempate exigido (priorizar monedas grandes).
     \end{itemize}
-    
+
+    \item \textbf{¿Qué ventajas presenta la solución codiciosa aunque no siempre garantice el óptimo?} \\
+    Su ventaja principal es la velocidad y el bajo consumo de memoria: solo necesita la
+    copia ordenada de las monedas y la lista de salida, es decir $\mathcal{O}(n+k)$, sin
+    ninguna tabla de estados. Mientras la programación dinámica escala con la cantidad a
+    devolver ($\mathcal{O}(n\cdot A)$ en tiempo), la estrategia codiciosa responde en
+    microsegundos (Figura~\ref{fig:comparativa_tiempos_todos}). Además, los sistemas
+    monetarios reales suelen ser canónicos (el primer sistema analizado coincide con las
+    monedas de euro, en céntimos), por lo que en la práctica el codicioso devuelve el
+    óptimo de forma eficiente.
+\end{enumerate}
+
+% =============================================================================
+\section*{II. Selección de actividades}
+% =============================================================================
+
+\subsection*{II.C Análisis experimental}
+
+Con $n = 100, 500, 1000$ y $5000$ actividades, generadas con
+\texttt{generate\_\allowbreak activities} (semilla 42), se ejecutó
+\texttt{activity\_\allowbreak selection}. Cada medición temporal se repitió
+diez veces sobre las mismas entradas y se representa el tiempo medio
+(Figura~\ref{fig:analisis_experimental}). Los resultados se resumen en el Cuadro~\ref{tab:act}.
+
+\begin{table}[h!]
+\centering
+\caption{Actividades seleccionadas (semilla 42).}
+\label{tab:act}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{n} & \textbf{Seleccionadas} & \textbf{Porcentaje} \\ \hline
+100  & 72  & 72.00\% \\ \hline
+500  & 180 & 36.00\% \\ \hline
+1000 & 250 & 25.00\% \\ \hline
+5000 & 562 & 11.24\% \\ \hline
+\end{tabular}
+\end{table}
+
+El tiempo crece de forma ligeramente superior a la lineal, compatible con la ordenación
+$\mathcal{O}(n \log n)$ que domina el algoritmo. El número de actividades seleccionadas crece
+mucho más despacio que $n$ (y, por tanto, el porcentaje disminuye): todas las actividades
+caben en un horizonte temporal fijo (de 0 a 10100 unidades) y las compatibles no pueden
+solaparse, así que al añadir más actividades se agolpan en el mismo intervalo y solo unas
+pocas más pueden encajar.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{grafica_tiempo.png}
+        \caption{Tamaño de entrada frente al tiempo.}
+        \label{fig:tiempo}
+    \end{subfigure}%
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{grafica_cantidad.png}
+        \caption{Actividades seleccionadas.}
+        \label{fig:cantidad}
+    \end{subfigure}
+
+    \vspace{0.5cm}
+
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{grafica_porcentaje.png}
+        \caption{Porcentaje de selección.}
+        \label{fig:porcentaje}
+    \end{subfigure}
+
+    \caption{Estadísticas de ejecución del algoritmo codicioso para el problema de selección de actividades evaluadas empíricamente sobre distintos volúmenes de datos.}
+    \label{fig:analisis_experimental}
+\end{figure}
+
+\subsection*{Cuestiones planteadas}
+
+\begin{enumerate}
+    \item \textbf{¿Cuál es el criterio codicioso utilizado?} \\
+    El algoritmo ordena las actividades por su tiempo de finalización (\texttt{end}) en
+    orden ascendente (con desempate por inicio e identificador) y recorre la lista
+    aceptando cada actividad cuya hora de inicio sea igual o mayor que el fin de la última
+    actividad aceptada.
+
+    \item \textbf{¿Por qué seleccionar la actividad que termina antes deja más posibilidades?} \\
+    Porque, entre todas las actividades posibles, la que termina antes es la que menos
+    tiempo ocupa por el final y deja libre el mayor intervalo restante para las demás.
+    Esto se justifica con un \emph{argumento de intercambio}: sea $a_1$ la actividad que
+    termina antes y $O=\{o_1,\dots,o_k\}$ una solución óptima ordenada por finalización.
+    Si $o_1 \neq a_1$, sustituimos $o_1$ por $a_1$: como
+    $\mathrm{fin}(a_1)\le \mathrm{fin}(o_1)\le \mathrm{inicio}(o_2)$, $a_1$ no se solapa
+    con $o_2,\dots,o_k$, así que el resultado es compatible, tiene el mismo tamaño que $O$
+    y, por tanto, también es óptimo. Existe entonces una solución óptima que contiene la
+    elección codiciosa; el problema restante (actividades que empiezan a partir de
+    $\mathrm{fin}(a_1)$) es del mismo tipo y se repite el razonamiento por inducción. Los
+    criterios de desempate no afectan a la optimalidad, solo a cuál de las soluciones
+    óptimas se devuelve.
+
+    \item \textbf{¿Qué podría suceder si se eligiese primero la actividad que comienza antes?} \\
+    No se obtendría la solución óptima. Por ejemplo, con
+    $\{(A,0,100),(B,1,2),(C,3,4)\}$ se elegiría $A$, que ocupa todo el intervalo y
+    descarta a $B$ y $C$ (1 actividad), mientras que lo óptimo es $\{B,C\}$ (2 actividades).
+
+    \item \textbf{¿Qué podría suceder si se eligiese primero la actividad de menor duración?} \\
+    Tampoco sería óptimo: una actividad corta puede estar en medio y solaparse con dos
+    actividades más largas que sí son compatibles entre sí. Por ejemplo, con
+    $\{(A,0,5),(B,4,6),(C,5,10)\}$ la más corta es $B$, que se solapa con $A$ y con $C$
+    (se obtiene 1 actividad), mientras que $\{A,C\}$ son compatibles (2 actividades).
+
+    \item \textbf{¿Cuál es la complejidad temporal y espacial?}
+    \begin{itemize}
+        \item \textbf{Complejidad temporal:} la ordenación con \texttt{sorted()} (Timsort,
+        un híbrido de ordenación por mezcla e inserción) cuesta $\mathcal{O}(n \log n)$ en el peor
+        caso. El bucle de selección recorre la lista ordenada una sola vez, con coste
+        $\mathcal{O}(n)$. El coste total es $\mathcal{O}(n \log n + n) = \mathcal{O}(n \log n)$.
+        \item \textbf{Complejidad espacial:} $\mathcal{O}(n)$: se crea una nueva lista
+        ordenada ($\mathcal{O}(n)$) para no modificar la de entrada, y la lista de
+        actividades seleccionadas ocupa, en el peor caso (todas compatibles), otros
+        $\mathcal{O}(n)$.
+    \end{itemize}
+\end{enumerate}
+
+% =============================================================================
+\section*{III. Planificación de tareas con fechas límite}
+% =============================================================================
+
+\subsection*{III.C Análisis experimental}
+
+Con $n = 100, 500, 1000$ y $5000$ tareas, generadas con
+\texttt{generate\_jobs} (semilla 42), se ejecutó \texttt{job\_\allowbreak scheduling}. Cada medición temporal se repitió diez veces sobre las
+mismas entradas y se representa el tiempo medio (Figura~\ref{fig:analisis_experimental_tareas}).
+El Cuadro~\ref{tab:jobs} resume los resultados.
+
+\begin{table}[h!]
+\centering
+\caption{Tareas planificadas (semilla 42). $D$ es el deadline máximo ($\lfloor n/10 \rfloor$).}
+\label{tab:jobs}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{n} & \textbf{$D$} & \textbf{Planificadas} & \textbf{Porcentaje} & \textbf{Beneficio total} & \textbf{Beneficio medio} \\ \hline
+100  & 10  & 10  & 10.00\% & 9578   & 957.8 \\ \hline
+500  & 50  & 50  & 10.00\% & 47584  & 951.7 \\ \hline
+1000 & 100 & 100 & 10.00\% & 94923  & 949.2 \\ \hline
+5000 & 500 & 500 & 10.00\% & 473174 & 946.3 \\ \hline
+\end{tabular}
+\end{table}
+
+El tiempo crece claramente más rápido que $n$ (aproximadamente de forma cuadrática),
+como cabe esperar de un coste $\mathcal{O}(n \log n + nD)$ con $D = n/10$. El número de
+tareas planificadas es siempre el 10\% de $n$ y el beneficio total crece de forma
+aproximadamente lineal con $n$.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{grafica_1_tiempo.png}
+        \caption{Número de tareas frente al tiempo.}
+        \label{fig:tiempo_tareas}
+    \end{subfigure}%
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{grafica_2_beneficio.png}
+        \caption{Beneficio total obtenido.}
+        \label{fig:beneficio_tareas}
+    \end{subfigure}
+
+    \vspace{0.5cm}
+
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{grafica_3_porcentaje.png}
+        \caption{Porcentaje de tareas seleccionadas.}
+        \label{fig:porcentaje_tareas}
+    \end{subfigure}
+
+    \caption{Estadísticas de ejecución del algoritmo codicioso para el problema de planificación de tareas con fechas límite evaluadas sobre distintos volúmenes de datos.}
+    \label{fig:analisis_experimental_tareas}
+\end{figure}
+
+\subsection*{Cuestiones planteadas}
+
+\begin{enumerate}
+    \item \textbf{¿Cuál es el criterio codicioso utilizado?} \\
+    Ordenar las tareas por beneficio decreciente (desempate por menor deadline e
+    identificador) y asignar cada tarea al \emph{último} intervalo libre que no supere su
+    plazo límite (\texttt{deadline}); si no queda ningún intervalo válido, la tarea se
+    descarta. Elegir el último hueco posible deja libres los intervalos más tempranos, que
+    son los únicos que pueden usar las tareas con plazos más estrictos.
+
+    \item \textbf{¿Por qué se procesan primero las tareas con mayor beneficio?} \\
+    Porque el objetivo es maximizar el beneficio total y los intervalos son escasos: al
+    evaluar primero las tareas más valiosas, estas tienen prioridad para ocupar los
+    intervalos disponibles. Es correcto por un argumento de intercambio: si una
+    planificación dejase fuera una tarea $x$ y ocupase con otra $y$ de menor beneficio un
+    intervalo que $x$ podría usar ($\mathrm{deadline}(x)$ no inferior a esa posición),
+    sustituir $y$ por $x$ sigue siendo factible y aumenta el beneficio.
+
+    \item \textbf{¿Cómo afecta la distribución de deadlines?} \\
+    Los deadlines determinan \emph{cuántas} tareas caben. Al generarse en el rango
+    $[1, \lfloor n/10 \rfloor]$ solo existen $D=\lfloor n/10\rfloor$ intervalos, por lo que
+    se planifican \emph{como máximo} el 10\% de las tareas. En todas nuestras ejecuciones se
+    llenan todos los intervalos (hay en media unas 10 tareas por valor de deadline), de modo
+    que la selección es exactamente del 10\% para cualquier $n$ (Figura~\ref{fig:porcentaje_tareas}).
+    La distribución de deadlines influye también en el tiempo, porque la búsqueda del
+    último hueco libre recorre hasta $D$ posiciones. Por su parte, los beneficios no
+    cambian \emph{cuántas} tareas se planifican sino \emph{cuáles}: como solo sobrevive
+    aproximadamente el decil superior de unos beneficios uniformes en $[1,1000]$, el
+    beneficio medio de las tareas elegidas es de 946--958 (Cuadro~\ref{tab:jobs}), muy por
+    encima de la media de la población ($\approx 500$).
+
+    \item \textbf{¿Qué podría suceder si se ordenasen únicamente por deadline?} \\
+    Podríamos asignar tareas de muy bajo beneficio a los escasos intervalos disponibles
+    simplemente porque vencen pronto. Esto llenaría el calendario prematuramente,
+    obligándonos a descartar tareas mucho más valiosas procesadas después. El resultado
+    sería una solución subóptima, contradiciendo el objetivo de maximizar el beneficio.
+
+    \item \textbf{¿Cuál es la complejidad temporal y espacial?}
+    \begin{itemize}
+        \item \textbf{Complejidad temporal:} $\mathcal{O}(n \log n + nD)$, donde $n$ es el
+        número de tareas (ordenación inicial) y $D$ es el \texttt{deadline} máximo (coste
+        en el peor caso de buscar el hueco libre linealmente hacia atrás en
+        \texttt{schedule}). Como en los experimentos $D=n/10$, el término $nD$ domina y el
+        coste real es cuadrático, lo que explica la forma de la Figura~\ref{fig:tiempo_tareas}.
+        \item \textbf{Complejidad espacial:} $\mathcal{O}(n + D)$: la copia ordenada de las
+        tareas y la lista \texttt{schedule} de tamaño $D$.
+        \item \textbf{Posible mejora:} el término $\mathcal{O}(nD)$ se puede reducir usando
+        una estructura de conjuntos disjuntos (\textit{Union-Find}) con compresión de
+        caminos para encontrar el último hueco libre en tiempo amortizado casi constante
+        ($\mathcal{O}(\alpha(D))$), con lo que el coste total pasaría a $\mathcal{O}(n \log n)$.
+    \end{itemize}
+\end{enumerate}
+
+% =============================================================================
+\section*{IV. Cuestiones generales}
+% =============================================================================
+
+\subsection*{IV.A Cuestiones planteadas}
+
+\begin{enumerate}
+    \item \textbf{¿Qué rasgos permiten afirmar que los tres algoritmos estudiados pertenecen al paradigma codicioso?} \\
+    Los tres construyen la solución paso a paso, tomando en cada iteración la decisión que
+    parece óptima en ese momento (óptimo local) según una regla clara: elegir la moneda de
+    mayor valor que quepa, la actividad que termine antes o la tarea que aporte mayor
+    beneficio. Además, una vez que toman una decisión (seleccionar o descartar un
+    elemento), no vuelven atrás ni reconsideran alternativas (carecen de
+    \textit{backtracking}).
+
+    \item \textbf{¿Qué diferencias existen entre los tres algoritmos en complejidad temporal y espacial?} \\
+    La complejidad varía según la operación que domina en cada problema:
+    \begin{itemize}
+        \item \textbf{Cambio de monedas codicioso:} tiempo $\mathcal{O}(n \log n + k)$,
+        dominado por la ordenación de las $n$ denominaciones y la emisión de las $k$
+        monedas devueltas; espacio $\mathcal{O}(n + k)$ (copia ordenada de las monedas y
+        lista resultante).
+        \item \textbf{Selección de actividades:} tiempo $\mathcal{O}(n \log n)$, dominado
+        por la ordenación inicial de las $n$ actividades; espacio $\mathcal{O}(n)$.
+        \item \textbf{Planificación de tareas:} tiempo $\mathcal{O}(n \log n + nD)$, por la
+        ordenación de las $n$ tareas y la búsqueda del hueco libre entre las $D$
+        posiciones del plazo máximo (mejorable a $\mathcal{O}(n \log n)$ con
+        \textit{Union-Find}); espacio $\mathcal{O}(n + D)$.
+    \end{itemize}
+\end{enumerate}
+
+\subsection*{IV.B Reflexiones adicionales}
+
+\begin{enumerate}
+    \item \textbf{¿En qué problemas se garantiza una solución óptima?} \\
+    En la \textbf{selección de actividades} (justificado por el argumento de intercambio
+    de II.C) y en la \textbf{planificación de tareas con fechas límite} (todas las tareas
+    ocupan un intervalo unitario y se da prioridad a las de mayor beneficio, con el
+    argumento de intercambio de III.C).
+
+    \item \textbf{¿En qué problema puede obtenerse una solución subóptima?} \\
+    En el \textbf{cambio de monedas}. Si el sistema no es canónico (por ejemplo,
+    $[4, 3, 1]$), el codicioso puede encontrar un cambio exacto con más monedas de las
+    necesarias: para devolver $6$ escoge el $4$ y completa con dos monedas de $1$ (3
+    monedas), mientras que la solución óptima son dos monedas de $3$.
+
+    \item \textbf{¿Por qué no basta con que una decisión parezca localmente óptima?} \\
+    Porque una decisión localmente óptima (miope) no evalúa sus consecuencias posteriores.
+    En las monedas, coger la denominación más grande puede impedir usar combinaciones de
+    monedas medianas que en conjunto serían más eficientes. Por eso cada algoritmo
+    codicioso necesita una demostración formal de optimalidad.
+
     \item \textbf{¿Qué ventajas y limitaciones presenta el paradigma codicioso frente a la programación dinámica?}
     \begin{itemize}
-        \item \textbf{Ventajas del paradigma codicioso:} Suelen ser algoritmos extremadamente rápidos (generalmente acotados a $\mathcal{O}(n \log n)$), consumen muy poca memoria al no necesitar matrices para guardar estados, y su implementación es muy directa 106].
-        \item \textbf{Limitaciones del paradigma codicioso:} No siempre garantizan la solución óptima global. Requieren una demostración formal de optimalidad para cada caso de uso.
-        \item \textbf{Frente a la Programación Dinámica (DP):} La DP asegura siempre encontrar el óptimo global porque prueba implícitamente todas las combinaciones mediante el guardado de subproblemas superpuestos105]. Su gran desventaja, sin embargo, es su elevado coste de memoria para las matrices de estados y un tiempo de ejecución que puede llegar a ser pseudo-polinomial (ej. $\mathcal{O}(A \cdot m)$ en el cambio de monedas óptimo), volviéndola ineficiente frente a un codicioso para instancias de datos enormes 106].
+        \item \textbf{Ventajas del codicioso:} suele ser muy rápido (en nuestros
+        problemas, $\mathcal{O}(n \log n)$ salvo el término de búsqueda de las tareas),
+        usa muy poca memoria al no necesitar tabla de estados y su implementación es
+        directa.
+        \item \textbf{Limitaciones del codicioso:} no siempre garantiza la solución óptima
+        y requiere demostrar su optimalidad en cada problema.
+        \item \textbf{Frente a la programación dinámica:} la programación dinámica
+        garantiza el óptimo global porque considera implícitamente todas las combinaciones
+        reutilizando subproblemas superpuestos. Su desventaja es que su coste depende del
+        tamaño de la tabla de subproblemas: tiempo pseudo-polinomial
+        $\mathcal{O}(A \cdot n)$ en el cambio de monedas óptimo (crece con el \emph{valor}
+        de $A$) y espacio $\mathcal{O}(A \cdot n)$ con la matriz de estados, reducible a
+        $\mathcal{O}(A)$ con un vector unidimensional, aunque sigue siendo lineal en $A$
+        frente al $\mathcal{O}(n+k)$ del codicioso.
     \end{itemize}
-    
 \end{enumerate}
+
+\end{document}
