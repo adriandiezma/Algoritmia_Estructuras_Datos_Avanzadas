@@ -10,9 +10,6 @@ import random  # Para generar listas aleatorias de enteros en las funciones data
 
 
 
-
-
-
 # =============================================================================
 # I.A.1 Medición de tiempos de ejecución
 # =============================================================================
